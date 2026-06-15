@@ -4,6 +4,8 @@ import { env } from "./env";
 const app = await createApp({
   databaseUrl: env.DATABASE_URL,
   aiProvider: env.AI_PROVIDER,
+  openAiApiKey: env.OPENAI_API_KEY,
+  openAiModel: env.OPENAI_MODEL,
   webOrigin: env.WEB_ORIGIN
 });
 

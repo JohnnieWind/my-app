@@ -3,6 +3,9 @@ import Fastify from "fastify";
 import { builtInModules } from "@workbench/modules";
 import type { ModuleManifest } from "@workbench/core";
 import { createDatabaseHandle, type AppDatabase } from "./db/client";
+import { MockAgentRuntime } from "./ai/mock-agent-runtime";
+import { VercelAgentRuntime } from "./ai/vercel-agent-runtime";
+import { registerAiRoutes } from "./api/ai-routes";
 import { registerAppRoutes } from "./api/app-routes";
 import { registerContentRoutes } from "./api/content-routes";
 import { registerKnowledgeRoutes } from "./api/knowledge-routes";
@@ -18,6 +21,8 @@ declare module "fastify" {
 export interface CreateAppOptions {
   databaseUrl: string;
   aiProvider: "mock" | "openai" | string;
+  openAiApiKey?: string;
+  openAiModel?: string;
   webOrigin?: string;
 }
 
@@ -25,6 +30,10 @@ export async function createApp(options: CreateAppOptions) {
   const app = Fastify({ logger: false });
   const databaseHandle = createDatabaseHandle(options.databaseUrl);
   const db = databaseHandle.db;
+  const runtime =
+    options.aiProvider === "openai"
+      ? new VercelAgentRuntime(options.openAiModel ?? "gpt-4.1-mini", options.openAiApiKey)
+      : new MockAgentRuntime();
 
   await app.register(cors, {
     origin: options.webOrigin ?? "http://localhost:5173"
@@ -38,6 +47,7 @@ export async function createApp(options: CreateAppOptions) {
   registerKnowledgeRoutes(app, db);
   registerProjectRoutes(app, db);
   registerContentRoutes(app, db);
+  registerAiRoutes(app, db, runtime);
 
   return app;
 }
