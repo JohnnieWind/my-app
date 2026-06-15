@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
+import type { AppDatabase } from "../db/client";
 import { projects, tasks } from "../db/schema";
-
-type Db = any;
 
 export interface CreateProjectInput {
   name: string;
@@ -19,7 +18,7 @@ export interface CreateTaskInput {
   dueDate?: number | null;
 }
 
-export function createProjectRepository(db: Db) {
+export function createProjectRepository(db: AppDatabase) {
   return {
     listProjects() {
       return db.select().from(projects).all();

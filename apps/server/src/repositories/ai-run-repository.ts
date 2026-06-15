@@ -1,6 +1,5 @@
+import type { AppDatabase } from "../db/client";
 import { aiRuns } from "../db/schema";
-
-type Db = any;
 
 export interface CreateAiRunInput {
   input: string;
@@ -14,10 +13,42 @@ export interface CreateAiRunInput {
   latencyMs: number;
 }
 
-export function createAiRunRepository(db: Db) {
+type AiRunRow = typeof aiRuns.$inferSelect;
+
+export interface AiRun {
+  id: string;
+  input: string;
+  context: unknown | null;
+  actionId: string;
+  promptVersion: string;
+  model: string;
+  output: string;
+  status: string;
+  error: string | null;
+  latencyMs: number;
+  createdAt: number;
+}
+
+function toAiRun(row: AiRunRow): AiRun {
+  return {
+    id: row.id,
+    input: row.input,
+    context: row.contextJson == null ? null : JSON.parse(row.contextJson),
+    actionId: row.actionId,
+    promptVersion: row.promptVersion,
+    model: row.model,
+    output: row.output,
+    status: row.status,
+    error: row.error,
+    latencyMs: row.latencyMs,
+    createdAt: row.createdAt
+  };
+}
+
+export function createAiRunRepository(db: AppDatabase) {
   return {
     list() {
-      return db.select().from(aiRuns).all();
+      return db.select().from(aiRuns).all().map(toAiRun);
     },
     create(input: CreateAiRunInput) {
       const row = {
@@ -34,7 +65,7 @@ export function createAiRunRepository(db: Db) {
         createdAt: Date.now()
       };
       db.insert(aiRuns).values(row).run();
-      return row;
+      return toAiRun(row);
     }
   };
 }

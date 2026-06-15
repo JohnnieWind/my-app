@@ -5,7 +5,7 @@ import { createContentRepository } from "../src/repositories/content-repository"
 import { createKnowledgeRepository } from "../src/repositories/knowledge-repository";
 import { createProjectRepository } from "../src/repositories/project-repository";
 import { createAiRunRepository } from "../src/repositories/ai-run-repository";
-import { createSchema } from "../src/db/client";
+import { createDatabase, createSchema, type AppDatabase } from "../src/db/client";
 import * as schema from "../src/db/schema";
 
 function createTestDb() {
@@ -16,7 +16,7 @@ function createTestDb() {
 }
 
 describe("repositories", () => {
-  let db: ReturnType<typeof createTestDb>;
+  let db: AppDatabase;
 
   beforeEach(() => {
     db = createTestDb();
@@ -33,7 +33,8 @@ describe("repositories", () => {
     });
 
     expect(item.id).toBeTruthy();
-    expect(repo.list()).toHaveLength(1);
+    expect(item.tags).toEqual(["platform", "ai"]);
+    expect(repo.list()).toEqual([expect.objectContaining({ tags: ["platform", "ai"] })]);
   });
 
   it("creates a project with tasks", () => {
@@ -73,6 +74,7 @@ describe("repositories", () => {
     const repo = createAiRunRepository(db);
     const run = repo.create({
       input: "Summarize this",
+      context: { knowledgeId: "knowledge-1", style: "brief" },
       actionId: "knowledge.summarize",
       promptVersion: "v1",
       model: "mock",
@@ -82,6 +84,23 @@ describe("repositories", () => {
     });
 
     expect(run.status).toBe("success");
-    expect(repo.list()).toHaveLength(1);
+    expect(run.context).toEqual({ knowledgeId: "knowledge-1", style: "brief" });
+    expect(repo.list()).toEqual([
+      expect.objectContaining({ context: { knowledgeId: "knowledge-1", style: "brief" } })
+    ]);
+  });
+
+  it("creates an in-memory database through the database client", () => {
+    const memoryDb = createDatabase("file::memory:");
+    const repo = createKnowledgeRepository(memoryDb);
+
+    repo.create({
+      title: "Memory DB",
+      body: "Created through createDatabase",
+      sourceType: "note",
+      tags: ["sqlite"]
+    });
+
+    expect(repo.list()).toEqual([expect.objectContaining({ tags: ["sqlite"] })]);
   });
 });

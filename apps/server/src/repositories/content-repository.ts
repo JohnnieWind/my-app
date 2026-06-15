@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
+import type { AppDatabase } from "../db/client";
 import { contentDrafts } from "../db/schema";
-
-type Db = any;
 
 export interface CreateContentDraftInput {
   title: string;
@@ -12,7 +11,7 @@ export interface CreateContentDraftInput {
   linkedProjectId?: string | null;
 }
 
-export function createContentRepository(db: Db) {
+export function createContentRepository(db: AppDatabase) {
   return {
     list() {
       return db.select().from(contentDrafts).all();
