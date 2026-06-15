@@ -40,6 +40,10 @@ export function registerProjectRoutes(app: FastifyInstance, db: AppDatabase) {
 
   app.post("/api/projects/:projectId/tasks", async (request, reply) => {
     const { projectId } = request.params as { projectId: string };
+    if (!repo.getProject(projectId)) {
+      return reply.code(404).send({ error: "Project not found" });
+    }
+
     const parsed = createTaskSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.code(400).send({ error: "Invalid task", details: parsed.error.flatten() });

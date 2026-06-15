@@ -5,7 +5,12 @@ import { createContentRepository } from "../src/repositories/content-repository"
 import { createKnowledgeRepository } from "../src/repositories/knowledge-repository";
 import { createProjectRepository } from "../src/repositories/project-repository";
 import { createAiRunRepository } from "../src/repositories/ai-run-repository";
-import { createDatabase, createSchema, type AppDatabase } from "../src/db/client";
+import {
+  createDatabase,
+  createDatabaseHandle,
+  createSchema,
+  type AppDatabase
+} from "../src/db/client";
 import * as schema from "../src/db/schema";
 
 function createTestDb() {
@@ -102,5 +107,20 @@ describe("repositories", () => {
     });
 
     expect(repo.list()).toEqual([expect.objectContaining({ tags: ["sqlite"] })]);
+  });
+
+  it("creates a closeable in-memory database handle", () => {
+    const handle = createDatabaseHandle("file::memory:");
+    const repo = createKnowledgeRepository(handle.db);
+
+    repo.create({
+      title: "Handle DB",
+      body: "Created through createDatabaseHandle",
+      sourceType: "note",
+      tags: ["sqlite"]
+    });
+    handle.close();
+
+    expect(() => repo.list()).toThrow(/closed|not open/i);
   });
 });

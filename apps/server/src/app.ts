@@ -2,7 +2,7 @@ import cors from "@fastify/cors";
 import Fastify from "fastify";
 import { builtInModules } from "@workbench/modules";
 import type { ModuleManifest } from "@workbench/core";
-import { createDatabase, type AppDatabase } from "./db/client";
+import { createDatabaseHandle, type AppDatabase } from "./db/client";
 import { registerAppRoutes } from "./api/app-routes";
 import { registerContentRoutes } from "./api/content-routes";
 import { registerKnowledgeRoutes } from "./api/knowledge-routes";
@@ -23,7 +23,8 @@ export interface CreateAppOptions {
 
 export async function createApp(options: CreateAppOptions) {
   const app = Fastify({ logger: false });
-  const db = createDatabase(options.databaseUrl);
+  const databaseHandle = createDatabaseHandle(options.databaseUrl);
+  const db = databaseHandle.db;
 
   await app.register(cors, {
     origin: options.webOrigin ?? "http://localhost:5173"
@@ -31,6 +32,7 @@ export async function createApp(options: CreateAppOptions) {
 
   app.decorate("db", db);
   app.decorate("modules", builtInModules);
+  app.addHook("onClose", async () => databaseHandle.close());
 
   registerAppRoutes(app, builtInModules);
   registerKnowledgeRoutes(app, db);

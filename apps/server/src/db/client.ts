@@ -6,6 +6,11 @@ import * as schema from "./schema";
 
 export type AppDatabase = BetterSQLite3Database<typeof schema>;
 
+export interface DatabaseHandle {
+  db: AppDatabase;
+  close: () => void;
+}
+
 export function createSchema(sqlite: Database.Database) {
   sqlite.exec(`
     CREATE TABLE IF NOT EXISTS modules (
@@ -88,11 +93,11 @@ export function createSchema(sqlite: Database.Database) {
   `);
 }
 
-export function createDatabase(databaseUrl: string): AppDatabase {
+export function createDatabaseHandle(databaseUrl: string): DatabaseHandle {
   if (databaseUrl === "file::memory:") {
     const sqlite = new Database(":memory:");
     createSchema(sqlite);
-    return drizzle(sqlite, { schema });
+    return { db: drizzle(sqlite, { schema }), close: () => sqlite.close() };
   }
 
   const filePath = databaseUrl.replace(/^file:/, "");
@@ -100,5 +105,9 @@ export function createDatabase(databaseUrl: string): AppDatabase {
   fs.mkdirSync(path.dirname(resolved), { recursive: true });
   const sqlite = new Database(resolved);
   createSchema(sqlite);
-  return drizzle(sqlite, { schema });
+  return { db: drizzle(sqlite, { schema }), close: () => sqlite.close() };
+}
+
+export function createDatabase(databaseUrl: string): AppDatabase {
+  return createDatabaseHandle(databaseUrl).db;
 }
