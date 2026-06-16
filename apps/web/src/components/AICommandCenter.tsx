@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useRunAICommand } from "../api/hooks";
 import { useWorkbenchStore } from "../stores/workbench-store";
 import { PreviewPanel } from "./PreviewPanel";
@@ -41,9 +41,24 @@ function AICommandCenterDialog() {
   const closeCommand = useWorkbenchStore((state) => state.closeCommand);
   const currentContext = useWorkbenchStore((state) => state.currentContext);
   const runAICommand = useRunAICommand();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const previousFocusRef = useRef<Element | null>(null);
   const [input, setInput] = useState("");
   const [result, setResult] = useState<AICommandResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    previousFocusRef.current = document.activeElement;
+    inputRef.current?.focus();
+
+    return () => {
+      const previousFocus = previousFocusRef.current;
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+        previousFocus.focus();
+      }
+    };
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -76,6 +91,49 @@ function AICommandCenterDialog() {
     setError(null);
   }
 
+  function getFocusableElements() {
+    const dialog = dialogRef.current;
+    if (!dialog) return [];
+
+    return Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter(
+      (element) =>
+        !element.hasAttribute("disabled") &&
+        element.getAttribute("aria-hidden") !== "true"
+    );
+  }
+
+  function handleDialogKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      handleClose();
+      return;
+    }
+
+    if (event.key !== "Tab") return;
+
+    const focusableElements = getFocusableElements();
+    if (focusableElements.length === 0) {
+      event.preventDefault();
+      dialogRef.current?.focus();
+      return;
+    }
+
+    const firstElement = focusableElements[0];
+    const lastElement = focusableElements[focusableElements.length - 1];
+
+    if (event.shiftKey && document.activeElement === firstElement) {
+      event.preventDefault();
+      lastElement.focus();
+    } else if (!event.shiftKey && document.activeElement === lastElement) {
+      event.preventDefault();
+      firstElement.focus();
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/40 px-4 py-6 sm:py-12">
       <button
@@ -86,9 +144,12 @@ function AICommandCenterDialog() {
       />
 
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="ai-command-title"
+        tabIndex={-1}
+        onKeyDown={handleDialogKeyDown}
         className="relative z-10 flex w-full max-w-2xl flex-col gap-4 rounded-lg border border-stone-200 bg-white p-4 shadow-xl sm:p-5"
       >
         <div className="min-w-0">
@@ -108,6 +169,7 @@ function AICommandCenterDialog() {
             Ask AI or run a command
           </label>
           <textarea
+            ref={inputRef}
             id="ai-command-input"
             value={input}
             onChange={(event) => setInput(event.target.value)}
