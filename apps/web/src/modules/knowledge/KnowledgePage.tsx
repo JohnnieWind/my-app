@@ -3,6 +3,7 @@ import {
   useCreateKnowledgeItem,
   useKnowledgeItems
 } from "../../api/hooks";
+import { DataErrorState } from "../../components/DataErrorState";
 import { DataEmptyState } from "../../components/DataEmptyState";
 
 type KnowledgeItem = {
@@ -65,6 +66,14 @@ export function KnowledgePage() {
             />
           </label>
         </div>
+        {createKnowledge.isError ? (
+          <div className="mt-4">
+            <DataErrorState
+              title="Unable to create knowledge"
+              description="Check the required fields and try again."
+            />
+          </div>
+        ) : null}
         <button
           type="submit"
           disabled={createKnowledge.isPending}
@@ -75,7 +84,12 @@ export function KnowledgePage() {
       </form>
 
       <div className="min-w-0">
-        {knowledgeQuery.isLoading ? (
+        {knowledgeQuery.isError ? (
+          <DataErrorState
+            title="Unable to load knowledge"
+            description="Check that the API server is running, then refresh this page."
+          />
+        ) : knowledgeQuery.isLoading ? (
           <p className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600">
             Loading knowledge...
           </p>
@@ -91,10 +105,10 @@ export function KnowledgePage() {
                 key={displayText(item.id, `knowledge-${index}`)}
                 className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
               >
-                <h2 className="text-base font-semibold text-slate-950">
+                <h2 className="break-words text-base font-semibold text-slate-950">
                   {displayText(item.title, "Untitled knowledge")}
                 </h2>
-                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">
+                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">
                   {displayText(item.body, "No body")}
                 </p>
               </article>

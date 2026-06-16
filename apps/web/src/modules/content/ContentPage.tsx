@@ -3,6 +3,7 @@ import {
   useContentDrafts,
   useCreateContentDraft
 } from "../../api/hooks";
+import { DataErrorState } from "../../components/DataErrorState";
 import { DataEmptyState } from "../../components/DataEmptyState";
 
 type ContentDraft = {
@@ -66,6 +67,14 @@ export function ContentPage() {
             />
           </label>
         </div>
+        {createDraft.isError ? (
+          <div className="mt-4">
+            <DataErrorState
+              title="Unable to create draft"
+              description="Check the required fields and try again."
+            />
+          </div>
+        ) : null}
         <button
           type="submit"
           disabled={createDraft.isPending}
@@ -76,7 +85,12 @@ export function ContentPage() {
       </form>
 
       <div className="min-w-0">
-        {draftsQuery.isLoading ? (
+        {draftsQuery.isError ? (
+          <DataErrorState
+            title="Unable to load drafts"
+            description="Check that the API server is running, then refresh this page."
+          />
+        ) : draftsQuery.isLoading ? (
           <p className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600">
             Loading drafts...
           </p>
@@ -93,14 +107,14 @@ export function ContentPage() {
                 className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
               >
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <h2 className="text-base font-semibold text-slate-950">
+                  <h2 className="break-words text-base font-semibold text-slate-950">
                     {displayText(draft.title, "Untitled draft")}
                   </h2>
-                  <span className="w-fit rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700">
+                  <span className="max-w-full break-words rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700">
                     {displayText(draft.contentType, "content")}
                   </span>
                 </div>
-                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">
+                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">
                   {displayText(draft.body, "No body")}
                 </p>
               </article>

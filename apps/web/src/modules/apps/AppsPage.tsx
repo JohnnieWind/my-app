@@ -1,4 +1,5 @@
 import { useApps } from "../../api/hooks";
+import { DataErrorState } from "../../components/DataErrorState";
 import { DataEmptyState } from "../../components/DataEmptyState";
 
 type AIAction = {
@@ -37,7 +38,12 @@ export function AppsPage() {
         </p>
       </header>
 
-      {appsQuery.isLoading ? (
+      {appsQuery.isError ? (
+        <DataErrorState
+          title="Unable to load apps"
+          description="Check that the API server is running, then refresh this page."
+        />
+      ) : appsQuery.isLoading ? (
         <p className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600">
           Loading apps...
         </p>
@@ -60,14 +66,14 @@ export function AppsPage() {
                 className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
               >
                 <div className="flex flex-col gap-1">
-                  <h2 className="text-base font-semibold text-slate-950">
+                  <h2 className="break-words text-base font-semibold text-slate-950">
                     {name}
                   </h2>
-                  <p className="text-xs font-medium uppercase text-slate-500">
+                  <p className="break-words text-xs font-medium uppercase text-slate-500">
                     {id}
                   </p>
                   {description ? (
-                    <p className="mt-2 text-sm leading-6 text-slate-600">
+                    <p className="mt-2 break-words text-sm leading-6 text-slate-600">
                       {description}
                     </p>
                   ) : null}
@@ -78,7 +84,7 @@ export function AppsPage() {
                     {actions.map((action, actionIndex) => (
                       <span
                         key={`${id}-${displayText(action.id, String(actionIndex))}`}
-                        className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700"
+                        className="max-w-full break-words rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700"
                       >
                         {displayText(action.id, "unnamed action")}
                       </span>

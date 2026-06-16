@@ -64,4 +64,22 @@ describe("module pages", () => {
     expect(await screen.findByText("Knowledge")).toBeInTheDocument();
     expect(screen.getByText("knowledge.summarize")).toBeInTheDocument();
   });
+
+  it("shows API failures instead of an empty app state", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({ error: "API unavailable" }, { status: 500 })
+      )
+    );
+
+    renderWithQuery(
+      <Routes>
+        <Route path="/" element={<AppsPage />} />
+      </Routes>
+    );
+
+    expect(await screen.findByText("Unable to load apps")).toBeInTheDocument();
+    expect(screen.queryByText("No apps available")).not.toBeInTheDocument();
+  });
 });
