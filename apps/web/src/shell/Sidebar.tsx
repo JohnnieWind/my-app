@@ -2,6 +2,7 @@ import { NavLink } from "react-router-dom";
 import {
   AppWindow,
   BookOpenText,
+  X,
   FolderKanban,
   Gauge,
   PanelLeftClose,
@@ -20,22 +21,32 @@ const navItems = [
   { to: "/settings", label: "Settings", icon: Settings }
 ];
 
-export function Sidebar() {
+type SidebarProps = {
+  variant?: "desktop" | "mobile";
+};
+
+export function Sidebar({ variant = "desktop" }: SidebarProps) {
   const sidebarCollapsed = useWorkbenchStore((state) => state.sidebarCollapsed);
   const toggleSidebar = useWorkbenchStore((state) => state.toggleSidebar);
+  const closeMobileSidebar = useWorkbenchStore(
+    (state) => state.closeMobileSidebar
+  );
+  const collapsed = variant === "desktop" && sidebarCollapsed;
   const ToggleIcon = sidebarCollapsed ? PanelLeftOpen : PanelLeftClose;
 
   return (
     <aside
       className={[
         "flex h-screen shrink-0 flex-col border-r border-stone-200 bg-white",
-        "transition-[width] duration-200 ease-out",
-        sidebarCollapsed ? "w-20" : "w-64"
+        variant === "desktop"
+          ? "hidden transition-[width] duration-200 ease-out md:flex"
+          : "w-72 max-w-[85vw] shadow-2xl",
+        variant === "desktop" ? (collapsed ? "w-20" : "w-64") : ""
       ].join(" ")}
       aria-label="Primary"
     >
       <div className="flex h-16 items-center justify-between px-4">
-        {!sidebarCollapsed && (
+        {!collapsed && (
           <div>
             <p className="text-sm font-semibold text-slate-950">Workbench</p>
             <p className="text-xs text-slate-500">Personal AI OS</p>
@@ -43,11 +54,21 @@ export function Sidebar() {
         )}
         <button
           type="button"
-          onClick={toggleSidebar}
+          onClick={variant === "desktop" ? toggleSidebar : closeMobileSidebar}
           className="inline-flex size-10 items-center justify-center rounded-md text-slate-500 hover:bg-stone-100 hover:text-slate-950"
-          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={
+            variant === "desktop"
+              ? sidebarCollapsed
+                ? "Expand sidebar"
+                : "Collapse sidebar"
+              : "Close navigation menu"
+          }
         >
-          <ToggleIcon className="size-5" aria-hidden="true" />
+          {variant === "desktop" ? (
+            <ToggleIcon className="size-5" aria-hidden="true" />
+          ) : (
+            <X className="size-5" aria-hidden="true" />
+          )}
         </button>
       </div>
 
@@ -63,13 +84,14 @@ export function Sidebar() {
                 isActive
                   ? "bg-slate-950 text-white"
                   : "text-slate-600 hover:bg-stone-100 hover:text-slate-950",
-                sidebarCollapsed ? "justify-center" : ""
+                collapsed ? "justify-center" : ""
               ].join(" ")
             }
+            onClick={variant === "mobile" ? closeMobileSidebar : undefined}
           >
             <Icon className="size-5 shrink-0" aria-hidden="true" />
-            {!sidebarCollapsed && <span>{label}</span>}
-            {sidebarCollapsed && <span className="sr-only">{label}</span>}
+            {!collapsed && <span>{label}</span>}
+            {collapsed && <span className="sr-only">{label}</span>}
           </NavLink>
         ))}
       </nav>

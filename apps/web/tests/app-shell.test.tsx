@@ -15,5 +15,11 @@ describe("AppShell", () => {
     expect(screen.getByText("Dashboard")).toBeInTheDocument();
     expect(screen.getByText("Knowledge")).toBeInTheDocument();
     expect(screen.getByText(/Cmd\/Ctrl \+ K/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Open command palette" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Open navigation menu" })
+    ).toBeInTheDocument();
   });
 });

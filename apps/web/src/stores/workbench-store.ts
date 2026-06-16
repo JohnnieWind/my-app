@@ -7,9 +7,12 @@ type CurrentContext = {
 
 type WorkbenchState = {
   sidebarCollapsed: boolean;
+  mobileSidebarOpen: boolean;
   commandOpen: boolean;
   currentContext?: CurrentContext;
   toggleSidebar: () => void;
+  openMobileSidebar: () => void;
+  closeMobileSidebar: () => void;
   openCommand: () => void;
   closeCommand: () => void;
   setCurrentContext: (currentContext?: CurrentContext) => void;
@@ -17,9 +20,12 @@ type WorkbenchState = {
 
 export const useWorkbenchStore = create<WorkbenchState>((set) => ({
   sidebarCollapsed: false,
+  mobileSidebarOpen: false,
   commandOpen: false,
   toggleSidebar: () =>
     set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
+  openMobileSidebar: () => set({ mobileSidebarOpen: true }),
+  closeMobileSidebar: () => set({ mobileSidebarOpen: false }),
   openCommand: () => set({ commandOpen: true }),
   closeCommand: () => set({ commandOpen: false }),
   setCurrentContext: (currentContext) => set({ currentContext })
