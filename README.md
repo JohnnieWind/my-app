@@ -10,6 +10,7 @@ React, Vite, Tailwind CSS 4, Fastify, SQLite, Drizzle, Zustand, TanStack Query, 
 
 ```bash
 pnpm install
+pnpm exec playwright install
 cp .env.example .env
 pnpm dev
 ```
@@ -22,7 +23,7 @@ API: `http://localhost:8787`
 
 The default `.env.example` configuration uses the mock AI provider so the app and tests run without external credentials.
 
-To use OpenAI, set:
+To use OpenAI, set these values in `.env` before starting the server:
 
 ```bash
 AI_PROVIDER=openai
