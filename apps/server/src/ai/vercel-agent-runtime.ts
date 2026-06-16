@@ -4,16 +4,19 @@ import { aiCommandResultSchema, type AICommandRequest, type AICommandResult } fr
 import type { AgentRuntime } from "./agent-runtime";
 
 export class VercelAgentRuntime implements AgentRuntime {
+  readonly modelLabel: string;
+
   constructor(
     private readonly modelName: string,
     private readonly apiKey?: string
-  ) {}
-
-  async runCommand(request: AICommandRequest): Promise<AICommandResult> {
+  ) {
     if (!this.apiKey) {
       throw new Error("OPENAI_API_KEY is required for the OpenAI runtime");
     }
+    this.modelLabel = this.modelName;
+  }
 
+  async runCommand(request: AICommandRequest): Promise<AICommandResult> {
     const openai = createOpenAI({ apiKey: this.apiKey });
     const result = await generateObject({
       model: openai(this.modelName),

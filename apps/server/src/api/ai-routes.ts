@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { aiCommandRequestSchema } from "@workbench/core";
 import type { AgentRuntime } from "../ai/agent-runtime";
+import { inferActionId } from "../ai/command-router";
 import type { AppDatabase } from "../db/client";
 import { createAiRunRepository } from "../repositories/ai-run-repository";
 
@@ -13,6 +14,7 @@ export function registerAiRoutes(app: FastifyInstance, db: AppDatabase, runtime:
 
     const started = Date.now();
     const repo = createAiRunRepository(db);
+    const attemptedActionId = inferActionId(parsed.data.input);
 
     try {
       const result = await runtime.runCommand(parsed.data);
@@ -21,7 +23,7 @@ export function registerAiRoutes(app: FastifyInstance, db: AppDatabase, runtime:
         context: parsed.data.context ?? null,
         actionId: result.actionId,
         promptVersion: "v1",
-        model: result.metadata.provider === "mock" ? "mock" : "openai",
+        model: runtime.modelLabel,
         output: result.preview,
         status: "success",
         latencyMs: Date.now() - started
@@ -31,9 +33,9 @@ export function registerAiRoutes(app: FastifyInstance, db: AppDatabase, runtime:
       repo.create({
         input: parsed.data.input,
         context: parsed.data.context ?? null,
-        actionId: "knowledge.summarize",
+        actionId: attemptedActionId,
         promptVersion: "v1",
-        model: "unknown",
+        model: runtime.modelLabel,
         output: "",
         status: "failure",
         error: error instanceof Error ? error.message : "Unknown error",

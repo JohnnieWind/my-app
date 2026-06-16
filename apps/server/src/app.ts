@@ -3,6 +3,7 @@ import Fastify from "fastify";
 import { builtInModules } from "@workbench/modules";
 import type { ModuleManifest } from "@workbench/core";
 import { createDatabaseHandle, type AppDatabase } from "./db/client";
+import type { AgentRuntime } from "./ai/agent-runtime";
 import { MockAgentRuntime } from "./ai/mock-agent-runtime";
 import { VercelAgentRuntime } from "./ai/vercel-agent-runtime";
 import { registerAiRoutes } from "./api/ai-routes";
@@ -24,16 +25,29 @@ export interface CreateAppOptions {
   openAiApiKey?: string;
   openAiModel?: string;
   webOrigin?: string;
+  agentRuntime?: AgentRuntime;
+}
+
+function createAgentRuntime(options: CreateAppOptions): AgentRuntime {
+  if (options.agentRuntime) {
+    return options.agentRuntime;
+  }
+
+  switch (options.aiProvider) {
+    case "mock":
+      return new MockAgentRuntime();
+    case "openai":
+      return new VercelAgentRuntime(options.openAiModel ?? "gpt-4.1-mini", options.openAiApiKey);
+    default:
+      throw new Error(`Unsupported AI provider: ${options.aiProvider}`);
+  }
 }
 
 export async function createApp(options: CreateAppOptions) {
+  const runtime = createAgentRuntime(options);
   const app = Fastify({ logger: false });
   const databaseHandle = createDatabaseHandle(options.databaseUrl);
   const db = databaseHandle.db;
-  const runtime =
-    options.aiProvider === "openai"
-      ? new VercelAgentRuntime(options.openAiModel ?? "gpt-4.1-mini", options.openAiApiKey)
-      : new MockAgentRuntime();
 
   await app.register(cors, {
     origin: options.webOrigin ?? "http://localhost:5173"

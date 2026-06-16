@@ -3,6 +3,8 @@ import type { AgentRuntime } from "./agent-runtime";
 import { inferActionId } from "./command-router";
 
 export class MockAgentRuntime implements AgentRuntime {
+  readonly modelLabel = "mock";
+
   async runCommand(request: AICommandRequest): Promise<AICommandResult> {
     const actionId = inferActionId(request.input);
     const titleByAction: Record<string, string> = {
