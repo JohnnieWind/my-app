@@ -1,13 +1,28 @@
 import { Outlet } from "react-router-dom";
+import { useEffect } from "react";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { useWorkbenchStore } from "../stores/workbench-store";
+import { AICommandCenter } from "../components/AICommandCenter";
 
 export function AppShell() {
   const mobileSidebarOpen = useWorkbenchStore((state) => state.mobileSidebarOpen);
   const closeMobileSidebar = useWorkbenchStore(
     (state) => state.closeMobileSidebar
   );
+  const openCommand = useWorkbenchStore((state) => state.openCommand);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        openCommand();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [openCommand]);
 
   return (
     <div className="flex min-h-screen bg-stone-50 text-slate-950">
@@ -31,6 +46,7 @@ export function AppShell() {
           <Outlet />
         </main>
       </div>
+      <AICommandCenter />
     </div>
   );
 }
